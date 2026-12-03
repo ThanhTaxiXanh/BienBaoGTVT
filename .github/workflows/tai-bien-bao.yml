@@ -1,0 +1,66 @@
+name: Tạo ZIP biển báo giao thông Việt Nam
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bien-bao
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tải biển báo, xuất JSON/CSV và đóng gói ZIP
+        run: python tools/tai_bien_bao.py
+
+      - name: Kiểm tra kết quả
+        run: |
+          ls -lh out
+          unzip -l out/bien-bao-giao-thong-viet-nam.zip | tail -5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bien-bao-giao-thong-viet-nam
+          path: |
+            out/bien-bao-giao-thong-viet-nam.zip
+            out/bien-bao-giao-thong-viet-nam.json
+            out/bien-bao-giao-thong-viet-nam.csv
+          retention-days: 30
+
+      - name: Phát hành tệp tải xuống
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bien-bao-v1
+          name: "Biển báo giao thông Việt Nam – SVG + mô tả"
+          body: |
+            Toàn bộ hình ảnh biển báo giao thông Việt Nam dạng SVG kèm mô tả
+            (tiếng Việt và tiếng Anh), lấy từ
+            [Category:SVG road signs in Vietnam](https://commons.wikimedia.org/wiki/Category:SVG_road_signs_in_Vietnam)
+            trên Wikimedia Commons.
+
+            - `bien-bao-giao-thong-viet-nam.zip`: toàn bộ SVG + JSON + CSV
+            - `bien-bao-giao-thong-viet-nam.json`: mô tả dạng JSON
+            - `bien-bao-giao-thong-viet-nam.csv`: mô tả dạng CSV (UTF-8)
+          files: |
+            out/bien-bao-giao-thong-viet-nam.zip
+            out/bien-bao-giao-thong-viet-nam.json
+            out/bien-bao-giao-thong-viet-nam.csv
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

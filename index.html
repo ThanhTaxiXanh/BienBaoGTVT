@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biển báo giao thông Việt Nam – Tải SVG + mô tả</title>
+<meta name="description" content="Tải toàn bộ hình ảnh biển báo giao thông Việt Nam (định dạng SVG) kèm mô tả tiếng Việt và tiếng Anh, đóng gói thành một tệp ZIP.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <h1>Biển báo giao thông Việt Nam</h1>
+  <p class="sub">
+    Lấy toàn bộ tệp <b>.svg</b> trong
+    <a href="https://commons.wikimedia.org/wiki/Category:SVG_road_signs_in_Vietnam" target="_blank" rel="noopener">Category:SVG road signs in Vietnam</a>
+    trên Wikimedia Commons, kèm mô tả, rồi đóng gói thành <b>một tệp .zip</b>
+    (SVG + <b>JSON</b> + <b>CSV</b>).
+  </p>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="row">
+      <input id="search" type="search" placeholder="Tìm theo mã biển (P.126, W225…) hoặc mô tả" autocomplete="off">
+      <select id="group" aria-label="Lọc theo nhóm biển báo">
+        <option value="">Tất cả nhóm</option>
+      </select>
+    </div>
+
+    <div class="row actions">
+      <button id="btnZip" class="primary" disabled>Tải ZIP (SVG + JSON + CSV)</button>
+      <button id="btnJson" disabled>Tải JSON</button>
+      <button id="btnCsv" disabled>Tải CSV</button>
+      <button id="btnTxt" disabled>Danh sách liên kết</button>
+    </div>
+
+    <p id="status" class="status">Đang chuẩn bị…</p>
+    <progress id="bar" max="100" value="0" hidden></progress>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><span id="statFiles">0</span><small>tệp SVG</small></div>
+    <div class="stat"><span id="statGroups">0</span><small>nhóm biển</small></div>
+    <div class="stat"><span id="statShown">0</span><small>khớp bộ lọc</small></div>
+  </section>
+
+  <section class="ready">
+    <a class="ready-link" href="https://github.com/ThanhTaxiXanh/BienBaoGTVT/releases/latest/download/bien-bao-giao-thong-viet-nam.zip">
+      <span>Tải bản ZIP dựng sẵn (461 SVG + JSON + CSV)</span>
+      <small>Đã đóng gói sẵn, tải thẳng về máy — nhanh nhất</small>
+    </a>
+  </section>
+
+  <section>
+    <ul id="list" class="cards"></ul>
+    <div class="more-wrap">
+      <button id="more" class="ghost" hidden>Xem thêm</button>
+    </div>
+  </section>
+
+  <section class="note">
+    <h2>Ghi chú</h2>
+    <ul>
+      <li>Tệp SVG tải trực tiếp từ <code>upload.wikimedia.org</code>; trang gốc của mỗi biển nằm trong cột “Commons”.</li>
+      <li>Mô tả lấy từ trường <code>ImageDescription</code> trên Commons, tách thành tiếng Việt và tiếng Anh.</li>
+      <li>Giấy phép của từng tệp khác nhau (CC BY-SA 4.0, CC BY 4.0, PD Vietnam Government…), ghi rõ trong trường <code>giay_phep</code>.</li>
+      <li>Trong ZIP: <code>svg/</code> chứa toàn bộ ảnh, kèm <code>bien_bao_giao_thong_viet_nam.json</code>, <code>.csv</code> và <code>README.txt</code>.</li>
+      <li>Nếu bấm tải mà không thấy gì, hãy dùng nút “Lưu/Chia sẻ” trong bảng chia sẻ của iOS và chọn <b>Lưu vào Tệp</b>.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Nguồn: Wikimedia Commons · Tham chiếu QCVN 41:2019/BGTVT</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

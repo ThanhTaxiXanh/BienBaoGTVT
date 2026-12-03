@@ -3,13 +3,13 @@
 kèm mô tả tiếng Việt / tiếng Anh, xuất JSON + CSV và đóng gói thành một tệp ZIP.
 """
 
-import concurrent.futures
 import csv
 import json
 import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -19,7 +19,9 @@ API = "https://commons.wikimedia.org/w/api.php"
 ROOT_CATEGORY = "Category:SVG road signs in Vietnam"
 MAX_DEPTH = 4
 BATCH = 40
-WORKERS = 8
+
+REQUEST_DELAY = 0.6
+PASSES = 5
 
 OUT_DIR = "out"
 SVG_DIR = os.path.join(OUT_DIR, "svg")
@@ -290,23 +292,39 @@ def build_record(page, index):
 
 
 def download_svg(record):
+    """Tải một tệp SVG.
+
+    upload.wikimedia.org chặn (HTTP 429) khi bị gọi quá nhanh, nên phải tải
+    lần lượt, chờ giữa các tệp và tôn trọng header Retry-After.
+    """
     url = record["url_svg"]
     if not url:
         record["loi"] = "không có URL"
         return False
 
     destination = os.path.join(SVG_DIR, record["ten_tep"])
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(request, timeout=120) as response:
                 data = response.read()
             with open(destination, "wb") as handle:
                 handle.write(data)
+            record["loi"] = ""
             return True
+        except urllib.error.HTTPError as exc:
+            record["loi"] = str(exc)
+            if exc.code == 429:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                wait = int(retry_after) if retry_after and retry_after.isdigit() else 8 * (attempt + 1)
+                wait = min(wait, 90)
+            else:
+                wait = 2 * (attempt + 1)
+            log("    chờ %ds (%s)" % (wait, record["ten_tep"]))
+            time.sleep(wait)
         except Exception as exc:  # noqa: BLE001
             record["loi"] = str(exc)
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(2 * (attempt + 1))
 
     return False
 
@@ -425,14 +443,28 @@ def main():
     records = [build_record(pages[title], index) for index, title in enumerate(titles) if title in pages]
     log("Đã dựng %d bản ghi" % len(records))
 
-    log("Đang tải SVG…")
-    done = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futures = [pool.submit(download_svg, record) for record in records]
-        for _ in concurrent.futures.as_completed(futures):
-            done += 1
-            if done % 25 == 0 or done == len(records):
-                log("Đã tải %d/%d…" % (done, len(records)))
+    log("Đang tải SVG (lần lượt để tránh bị Wikimedia chặn 429)…")
+    pending = list(records)
+    for pass_index in range(PASSES):
+        failed = []
+        total = len(pending)
+        for index, record in enumerate(pending, 1):
+            if not download_svg(record):
+                failed.append(record)
+            if index % 25 == 0 or index == total:
+                log("Vòng %d: đã tải %d/%d…" % (pass_index + 1, index, total))
+            time.sleep(REQUEST_DELAY)
+
+        log(
+            "Vòng %d: xong %d/%d, lỗi %d"
+            % (pass_index + 1, total - len(failed), total, len(failed))
+        )
+        if not failed:
+            break
+        if pass_index + 1 < PASSES:
+            log("Chờ 45 giây rồi thử lại %d tệp còn lỗi…" % len(failed))
+            time.sleep(45)
+            pending = failed
 
     downloaded = sum(1 for record in records if not record["loi"])
     failed = [record for record in records if record["loi"]]

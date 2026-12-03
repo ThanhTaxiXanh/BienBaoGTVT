@@ -1,5 +1,9 @@
 # Biển báo giao thông Việt Nam – tải SVG + mô tả
 
+**Tải nhanh:** [bien-bao-giao-thong-viet-nam.zip](https://github.com/ThanhTaxiXanh/BienBaoGTVT/releases/latest/download/bien-bao-giao-thong-viet-nam.zip)
+(461 SVG + JSON + CSV, dựng sẵn bằng GitHub Actions ở
+[Releases](https://github.com/ThanhTaxiXanh/BienBaoGTVT/releases)).
+
 Trang web tĩnh (không cần bước build) lấy toàn bộ hình ảnh biển báo giao thông
 Việt Nam dạng **SVG** từ thể loại
 [Category:SVG road signs in Vietnam](https://commons.wikimedia.org/wiki/Category:SVG_road_signs_in_Vietnam)

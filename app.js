@@ -231,6 +231,13 @@ function htmlToText(html) {
   return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
 }
 
+const VIETNAMESE_HINT =
+  /[ăâđêôơưạảãáàằẳẵắầẩẫấậệẻẽếềểễỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹý]|^Biển\b|^Bien\b|^Đường\b/i;
+
+function looksVietnamese(text) {
+  return VIETNAMESE_HINT.test(text || '');
+}
+
 function splitBilingual(raw) {
   const text = (raw || '').trim();
   if (!text) return { vi: '', en: '' };
@@ -242,7 +249,9 @@ function splitBilingual(raw) {
   if (viMatch) markers.push({ type: 'vi', start: viMatch.index, end: viMatch.index + viMatch[0].length });
   markers.sort((a, b) => a.start - b.start);
 
-  if (!markers.length) return { vi: text, en: '' };
+  if (!markers.length) {
+    return looksVietnamese(text) ? { vi: text, en: '' } : { vi: '', en: text };
+  }
 
   let vi = '';
   let en = '';
@@ -258,7 +267,9 @@ function splitBilingual(raw) {
   });
 
   const head = text.slice(0, markers[0].start).trim();
-  if (!vi && !en) return { vi: head, en: '' };
+  if (!vi && !en) {
+    return looksVietnamese(head) ? { vi: head, en: '' } : { vi: '', en: head };
+  }
   return { vi, en };
 }
 
@@ -312,12 +323,21 @@ function buildRecord(page, index) {
 
   const descriptionRaw = htmlToText(metaValue(extmetadata, 'ImageDescription'));
   const names = splitBilingual(descriptionRaw);
+
+  let code = parsed.code;
+  if (!/[0-9]/.test(code)) {
+    const numbered = descriptionRaw.match(
+      /Số hiệu biển báo\s*:\s*([0-9]+[A-Za-z]?(?:[-.][0-9]+)?)/i
+    );
+    if (numbered) code = numbered[1];
+  }
+
   const categories = (page.categories || []).map((c) => c.title || '');
-  const group = groupFromCategories(categories) || groupFromPrefix(parsed.code);
+  const group = groupFromCategories(categories) || groupFromPrefix(code);
 
   return {
     stt: index + 1,
-    ma_bien: parsed.code,
+    ma_bien: code,
     ma_qcvn: parsed.qcvn,
     ten_tieng_viet: names.vi,
     ten_tieng_anh: names.en,

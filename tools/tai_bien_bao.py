@@ -171,6 +171,17 @@ def strip_html(value):
     return re.sub(r"\s+", " ", text).strip()
 
 
+VIETNAMESE_HINT = re.compile(
+    r"[ăâđêôơưạảãáàằẳẵắầẩẫấậệẻẽếềểễỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹý]"
+    r"|^Biển\b|^Bien\b|^Đường\b",
+    re.IGNORECASE,
+)
+
+
+def looks_vietnamese(text):
+    return bool(VIETNAMESE_HINT.search(text or ""))
+
+
 def split_bilingual(raw):
     text = (raw or "").strip()
     if not text:
@@ -186,7 +197,7 @@ def split_bilingual(raw):
     markers.sort(key=lambda marker: marker[1])
 
     if not markers:
-        return "", text
+        return (text, "") if looks_vietnamese(text) else ("", text)
 
     names = {"vi": "", "en": ""}
     for index, marker in enumerate(markers):
@@ -197,7 +208,8 @@ def split_bilingual(raw):
             names[kind] = value
 
     if not names["vi"] and not names["en"]:
-        return "", text[: markers[0][1]].strip()
+        head = text[: markers[0][1]].strip()
+        return (head, "") if looks_vietnamese(head) else ("", head)
 
     return names["vi"], names["en"]
 
@@ -264,6 +276,15 @@ def build_record(page, index):
 
     description_raw = strip_html(meta_value(extmetadata, "ImageDescription"))
     name_vi, name_en = split_bilingual(description_raw)
+
+    if not re.search(r"[0-9]", code):
+        numbered = re.search(
+            r"Số hiệu biển báo\s*:\s*([0-9]+[A-Za-z]?(?:[-.][0-9]+)?)",
+            description_raw,
+            re.IGNORECASE,
+        )
+        if numbered:
+            code = numbered.group(1)
 
     categories = [category.get("title", "") for category in page.get("categories", [])]
     group = group_from_categories(categories) or group_from_prefix(code)
